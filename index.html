@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에펠탑 3D — Google AI Studio(Gemini)로 만든 인터랙티브 구조·역사 탐험</title>
+<meta name="description" content="브라우저에서 돌려 보는 인터랙티브 3D 에펠탑. 기초·아치·1층·2층·격자 구조·꼭대기·안테나를 눌러 구조와 역사를 배우고, 건설 타임라인과 엘리베이터 타기, 낮·노을·밤 조명, Gemini AI 가이드 질문과 맞춤 투어까지. 무료, 한국어/영어.">
+<meta name="keywords" content="에펠탑, 에펠탑 3D, 에펠탑 구조, 에펠탑 역사, Three.js, 3D 웹, Google AI Studio, Gemini API, AI 가이드, Eiffel Tower 3D">
+<link rel="canonical" href="https://djai32521.github.io/Eiffel_Tower_3D/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="에펠탑 3D — 구조와 역사를 탐험하는 인터랙티브 3D">
+<meta property="og:description" content="330 m 연철 탑을 3D로 돌려 보고, 핀을 눌러 배우고, AI 가이드에게 묻는다. 건설 타임라인 · 엘리베이터 · 야경.">
+<meta property="og:url" content="https://djai32521.github.io/Eiffel_Tower_3D/">
+<meta property="og:image" content="https://djai32521.github.io/Eiffel_Tower_3D/og.png">
+<meta name="theme-color" content="#1c2433">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"에펠탑 3D (Eiffel Tower 3D)","url":"https://djai32521.github.io/Eiffel_Tower_3D/","applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"about":{"@type":"LandmarksOrHistoricalBuildings","name":"Eiffel Tower","address":"Paris, France"},"description":"Three.js로 만든 인터랙티브 3D 에펠탑. 구조·역사 해설, 건설 타임라인, Gemini AI 가이드와 맞춤 투어."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">🗼</span><div><b data-i18n="appName">에펠탑 3D</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 인터랙티브 탐험</small></div></div>
+  <div class="tools">
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="stage">
+    <div id="view" class="view"></div>
+    <div id="pins" class="pins"></div>
+    <div class="modes">
+      <div class="seg" id="modeSeg">
+        <button data-mode="day" class="on" data-i18n="day">낮</button><button data-mode="sunset" data-i18n="sunset">노을</button><button data-mode="night" data-i18n="night">밤</button>
+      </div>
+      <button id="overBtn" class="chip" data-i18n="overview">전체 보기</button>
+      <button id="rotBtn" class="chip" data-i18n="rotate">자동 회전</button>
+      <button id="rideBtn" class="chip hot">🛗 <span data-i18n="ride">엘리베이터 타기</span></button>
+    </div>
+    <div class="ruler" id="ruler">
+      <div class="rbar"><i id="rMark"></i></div>
+      <div class="rlab" style="bottom:0%">0</div><div class="rlab" style="bottom:17.3%">57</div><div class="rlab" style="bottom:34.8%">115</div><div class="rlab" style="bottom:83.6%">276</div><div class="rlab" style="bottom:100%">330 m</div>
+    </div>
+    <div class="altbox" id="altBox" hidden><small data-i18n="alt">고도</small><b id="altVal">0 m</b></div>
+    <div class="timeline">
+      <div class="tlhead"><b data-i18n="build">건설 타임라인</b><span id="tlDate"></span></div>
+      <input type="range" id="tl" min="0" max="1000" value="1000">
+      <div id="tlText" class="tltext"></div>
+    </div>
+    <div class="hint" data-i18n="pinsHelp">번호 핀을 눌러 구조와 역사를 살펴보세요</div>
+  </section>
+
+  <aside class="side">
+    <div class="card">
+      <p class="intro" data-i18n="intro"></p>
+      <div class="stats" id="stats"></div>
+    </div>
+    <div class="card info" id="info">
+      <div class="ih"><span class="ib" id="infoNum">i</span><div><h3 id="infoTitle"></h3><small id="infoH"></small></div></div>
+      <p id="infoBody"></p>
+      <ul id="infoFacts"></ul>
+    </div>
+    <div class="card">
+      <h3>✦ <span data-i18n="guide">AI 가이드에게 묻기</span></h3>
+      <div class="ask"><input id="askIn" data-i18n-ph="askPh"><button id="askBtn" class="primary" data-i18n="ask">질문</button></div>
+      <div class="chips" id="samples"></div>
+      <div id="answer" class="answer" hidden></div>
+    </div>
+    <div class="card">
+      <h3>🧭 <span data-i18n="tourTitle">AI 맞춤 투어</span></h3>
+      <div class="ask"><input id="tourIn" data-i18n-ph="tourPh"><button id="tourBtn" class="primary" data-i18n="makeTour">투어 만들기</button></div>
+      <label class="small"><input type="checkbox" id="speakChk"> <span data-i18n="speak">음성 낭독</span></label>
+      <div id="tour" class="tour" hidden>
+        <div class="tourhead"><b id="tourName"></b><span id="tourIdx"></span></div>
+        <p id="tourText"></p>
+        <div class="row"><button id="tPrev" class="ghost sm" data-i18n="prev">이전</button><button id="tNext" class="primary sm" data-i18n="next">다음</button><button id="tStop" class="ghost sm" data-i18n="stop">종료</button></div>
+      </div>
+      <div id="tourStatus" class="muted small"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Eiffel_Tower_3D" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
